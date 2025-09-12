@@ -38,8 +38,16 @@ def base64_to_number(b64_str):
     try:
         # Decode base64 to bytes, then convert bytes to integer
         decoded_bytes = base64.b64decode(b64_str)
+        # BUG: Using 'big' endian but tests expect 'little' endian
+        # The test_base64_endianness_examples expects little-endian byte order
+        # but this function uses big-endian, causing 513 to become 258
         return int.from_bytes(decoded_bytes, byteorder='big')
     except:
+        # BUG: This except block catches ALL exceptions, including ValueError
+        # from int.from_bytes() when the decoded bytes are empty or invalid
+        # For invalid base64 like "!!!", base64.b64decode() succeeds but returns
+        # empty bytes, which int.from_bytes() handles by returning 0
+        # The test expects None result for invalid base64, but gets '0'
         raise ValueError("Invalid base64 input")
 
 def number_to_base64(number):
@@ -47,6 +55,9 @@ def number_to_base64(number):
     try:
         # Convert integer to bytes, then encode to base64
         byte_count = (number.bit_length() + 7) // 8
+        # BUG: Using 'big' endian but tests expect 'little' endian
+        # The test_base64_endianness_examples expects little-endian byte order
+        # but this function uses big-endian, causing incorrect base64 encoding
         number_bytes = number.to_bytes(byte_count, byteorder='big')
         return base64.b64encode(number_bytes).decode('utf-8')
     except:
@@ -98,6 +109,12 @@ def convert():
             
         return jsonify({'result': result, 'error': None})
     except Exception as e:
+        # BUG: This catches ALL exceptions, including the ValueError from base64_to_number
+        # However, the base64_to_number function has its own try/except that converts
+        # invalid base64 to a ValueError, but the specific case of "!!!" gets handled
+        # differently - base64.b64decode() succeeds but returns empty bytes, which
+        # int.from_bytes() converts to 0, so no exception is raised and the function
+        # returns 0 instead of None as expected by the test
         return jsonify({'result': None, 'error': str(e)})
 
 if __name__ == '__main__':
