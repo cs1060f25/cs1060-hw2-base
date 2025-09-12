@@ -9,20 +9,46 @@ app = Flask(__name__)
 def text_to_number(text):
     """Convert English text number to integer"""
     # Remove any non-alphanumeric characters and convert to lowercase
-    text = re.sub(r'[^a-zA-Z\s-]', '', text.lower())
+    text = re.sub(r'[^a-zA-Z\s-]', '', text.lower()).strip()
     
     # Special case for zero
     if text in ['zero', 'nil']:
         return 0
     
-    # Dictionary for special number words
+    # Dictionary for basic number words
     number_words = {
         'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5,
-        'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10
+        'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10,
+        'eleven': 11, 'twelve': 12, 'thirteen': 13, 'fourteen': 14, 'fifteen': 15,
+        'sixteen': 16, 'seventeen': 17, 'eighteen': 18, 'nineteen': 19, 'twenty': 20,
+        'thirty': 30, 'forty': 40, 'fifty': 50, 'sixty': 60, 'seventy': 70,
+        'eighty': 80, 'ninety': 90, 'hundred': 100, 'thousand': 1000
     }
     
+    # Check for exact match first
     if text in number_words:
         return number_words[text]
+    
+    # Handle compound numbers like "forty two"
+    words = text.split()
+    if len(words) == 2:
+        # Handle cases like "forty two", "twenty one", etc.
+        if words[0] in number_words and words[1] in number_words:
+            first = number_words[words[0]]
+            second = number_words[words[1]]
+            # Check if it's a valid compound (tens + ones)
+            if first >= 20 and first <= 90 and first % 10 == 0 and second >= 1 and second <= 9:
+                return first + second
+    
+    # Handle hyphenated numbers like "forty-two"
+    if '-' in text:
+        parts = text.split('-')
+        if len(parts) == 2:
+            if parts[0] in number_words and parts[1] in number_words:
+                first = number_words[parts[0]]
+                second = number_words[parts[1]]
+                if first >= 20 and first <= 90 and first % 10 == 0 and second >= 1 and second <= 9:
+                    return first + second
     
     raise ValueError("Unable to convert text to number")
 

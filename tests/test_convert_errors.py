@@ -51,7 +51,7 @@ def test_invalid_decimal_input(client):
 
 
 def test_invalid_text_input(client):
-    resp = client.post("/convert", json=_payload("eleven", "text", "decimal"))
+    resp = client.post("/convert", json=_payload("invalid", "text", "decimal"))
     data = resp.get_json()
     assert resp.status_code == 200
     assert data["result"] is None
