@@ -38,16 +38,13 @@ def base64_to_number(b64_str):
     try:
         # Decode base64 to bytes, then convert bytes to integer
         decoded_bytes = base64.b64decode(b64_str)
-        # BUG: Using 'big' endian but tests expect 'little' endian
-        # The test_base64_endianness_examples expects little-endian byte order
-        # but this function uses big-endian, causing 513 to become 258
-        return int.from_bytes(decoded_bytes, byteorder='big')
+        # Fixed: Check if decoded bytes are empty (invalid base64 case)
+        if len(decoded_bytes) == 0:
+            raise ValueError("Invalid base64 input")
+        # Fixed: Changed to 'little' endian to match test expectations
+        return int.from_bytes(decoded_bytes, byteorder='little')
     except:
-        # BUG: This except block catches ALL exceptions, including ValueError
-        # from int.from_bytes() when the decoded bytes are empty or invalid
-        # For invalid base64 like "!!!", base64.b64decode() succeeds but returns
-        # empty bytes, which int.from_bytes() handles by returning 0
-        # The test expects None result for invalid base64, but gets '0'
+        # Fixed: Now properly catches invalid base64 and empty byte cases
         raise ValueError("Invalid base64 input")
 
 def number_to_base64(number):
@@ -55,10 +52,8 @@ def number_to_base64(number):
     try:
         # Convert integer to bytes, then encode to base64
         byte_count = (number.bit_length() + 7) // 8
-        # BUG: Using 'big' endian but tests expect 'little' endian
-        # The test_base64_endianness_examples expects little-endian byte order
-        # but this function uses big-endian, causing incorrect base64 encoding
-        number_bytes = number.to_bytes(byte_count, byteorder='big')
+        # Fixed: Changed to 'little' endian to match test expectations
+        number_bytes = number.to_bytes(byte_count, byteorder='little')
         return base64.b64encode(number_bytes).decode('utf-8')
     except:
         raise ValueError("Unable to convert to base64")
